@@ -1,5 +1,8 @@
 # PortOS for Swift
 
+[![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fportpowered%2Fportos-swift%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/portpowered/portos-swift)
+[![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fportpowered%2Fportos-swift%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/portpowered/portos-swift)
+
 Swift SDK for the [Port OS](https://portoperatingsystem.com) API.
 
 - Swift Package Manager, Swift 5.9+, no dependencies: Foundation `URLSession`, `async`/`await`, `Codable`, `Sendable`.
