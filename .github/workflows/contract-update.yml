@@ -1,0 +1,62 @@
+name: Contract update
+
+# Daily: if @portpowered/reference-data has a newer release on the dist-tag, regenerate,
+# build and test here, then propose the change. Pull requests opened with GITHUB_TOKEN do not
+# trigger other workflows, so CI's checks run in this job before the pull request is opened.
+on:
+  schedule:
+    - cron: "47 6 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: reference-data dist-tag or exact version
+        default: next
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: contract-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: swift:6.4-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222
+    steps:
+      - name: Tools
+        run: apt-get update -qq && apt-get install -y -qq git gh >/dev/null
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - id: update
+        env:
+          TAG: ${{ inputs.tag || 'next' }}
+        run: bash scripts/generate.sh update --tag "$TAG" --summary "$RUNNER_TEMP/summary.md" | tee -a "$GITHUB_OUTPUT"
+      - name: Build and test (the same checks as CI)
+        id: checks
+        if: steps.update.outputs.changed == 'true'
+        continue-on-error: true
+        run: |
+          swift build
+          swift test
+      - name: Propose
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.update.outputs.version }}
+          PREFIX: ${{ steps.update.outputs.prefix }}
+          CHECKS: ${{ steps.checks.outcome }}
+        run: |
+          rm -rf .build
+          bash scripts/propose-update.sh "$VERSION" "$PREFIX" "$RUNNER_TEMP/summary.md" "$CHECKS"
+      - name: Fail when the regenerated SDK does not build or pass its tests
+        if: steps.checks.outcome == 'failure'
+        run: exit 1
